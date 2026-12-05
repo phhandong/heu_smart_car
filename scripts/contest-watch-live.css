@@ -1,0 +1,52 @@
+/* Overrides are only loaded by the local preview server. */
+#contest-watch-app {
+  color-scheme:dark; color:var(--txt); background:none; font-family:inherit;
+  --ink:var(--txt); --muted:var(--sub); --dim:var(--sub); --edge:var(--line);
+  --brand:#85dfff; --brand-bg:#132e4c; --white:#0c172b; --canvas:var(--bg0);
+  --plus:#83e9ba; --plus-bg:#102d2c; --minus:#ffa9ad; --minus-bg:#352031;
+}
+#contest-watch-app .shell { max-width:none; padding:0; }
+#contest-watch-app .intro { margin-bottom:14px; align-items:end; flex-wrap:wrap; }
+#contest-watch-app .intro h2 { font-size:clamp(20px,3vw,28px); }
+#contest-watch-app .env { display:inline-flex; align-items:center; gap:6px; margin-bottom:6px; }
+#contest-watch-app .env::before { margin:0; background:var(--ok); }
+#contest-watch-app .panel { box-shadow:0 12px 30px rgba(0,0,0,.16); }
+#contest-watch-app .section-head, #contest-watch-app .detail-top { border-color:var(--line); }
+#contest-watch-app .detail-top, #contest-watch-app .tabs, #contest-watch-app .timeline { scroll-margin-top:10px; }
+#contest-watch-app .button { color:var(--txt); background:var(--panel); }
+#contest-watch-app .button:hover, #contest-watch-app .entry:hover, #contest-watch-app .revision:hover { background:var(--panel-hi); }
+#contest-watch-app .button.primary { color:#fff; background:#164783; border-color:#4c98df; }
+#contest-watch-app .button.primary:hover { background:#225ba4; }
+#contest-watch-app .entry.selected, #contest-watch-app .revision.selected, #contest-watch-app .tab[aria-pressed="true"] {
+  color:var(--txt); background:#142c49; border-color:#33577b;
+}
+#contest-watch-app :is(button,a,input,[tabindex]):focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+#contest-watch-app .entry.pinned { box-shadow:inset 3px 0 var(--cyan); }
+#contest-watch-app .entry.pair-start { border-top-color:var(--line); }
+#contest-watch-app .badge { color:#d5f5ff; background:#1e4867; }
+#contest-watch-app .notice { color:#ffe497; background:#302922; border-color:#5a482e; }
+#contest-watch-app .notice.persistent, #contest-watch-app .check-all-status {
+  color:#a7e8ec; background:#102a3b; border-color:#285368;
+}
+#contest-watch-app .check-all-status[data-state="error"] { color:#ffe497; background:#302922; border-color:#5a482e; }
+#contest-watch-app :is(.article-copy,.visible-copy,.view-title,.article-copy h1,.article-copy h2,.article-copy h3,.article-copy h4,.article-copy h5,.article-copy h6) { color:var(--txt); }
+#contest-watch-app .article-copy a { color:var(--brand); text-decoration:underline; text-underline-offset:2px; }
+#contest-watch-app .article-copy :is(pre,blockquote) { color:var(--txt); background:#111f34; border-color:#2a405c; }
+#contest-watch-app .article-copy :not(pre)>code { color:#fcbcdc; background:#233752; }
+#contest-watch-app .article-copy pre code { color:#c6e0ff; }
+#contest-watch-app .article-copy :is(th,td,hr) { border-color:#2a405c; }
+#contest-watch-app .article-copy th { background:#162945; }
+#contest-watch-app .article-copy tbody tr:nth-child(2n) { background:#0f2037; }
+#contest-watch-app .article-copy :is(figcaption,caption) { color:var(--sub); }
+#contest-watch-app .line { background:#0b1729; }
+#contest-watch-app .line.add { background:var(--plus-bg); }
+#contest-watch-app .line.delete { background:var(--minus-bg); }
+#contest-watch-app .line.hunk { background:#142b43; color:var(--sub); }
+#contest-watch-app dialog { margin:auto; inset:0; background:#101e34; color:var(--txt); }
+#contest-watch-app .field { background:#091426; }
+#contest-watch-app .bark-state[data-enabled="true"] { background:#142c49; border-color:#33577b; }
+#contest-watch-app .foot { margin-bottom:30px; }
+@media (min-width:1200px) and (min-height:500px) {
+  #contest-watch-app .workspace > .panel:not(.detail) { top:78px; }
+  #contest-watch-app :is(.directory,.history) { max-height:min(640px,calc(100dvh - 156px)); }
+}

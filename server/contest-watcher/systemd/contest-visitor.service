@@ -1,0 +1,25 @@
+[Unit]
+Description=Contest watcher (read-only site preview)
+After=contest-watcher.service
+Wants=contest-watcher.service
+
+[Service]
+Type=simple
+User=contest-watch
+Group=contest-watch
+WorkingDirectory=/opt/heu_smart_car
+Environment=PORT=4175
+Environment=WATCH_PORT=8765
+Environment=WATCH_VISITOR_BIND=127.0.0.1
+ExecStart=/usr/bin/node /opt/heu_smart_car/scripts/serve-watch.mjs --visitor
+Restart=on-failure
+RestartSec=10s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=/var/lib/contest-watch
+
+[Install]
+WantedBy=multi-user.target

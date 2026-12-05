@@ -2,10 +2,14 @@
   "name": "jihai-zhuifeng-wiki",
   "private": true,
   "scripts": {
-    "build": "node scripts/build-wiki.mjs && node scripts/build-site.mjs && node scripts/prerender-news.mjs && node scripts/validate-links.mjs && node scripts/check-site.mjs",
+    "build": "node scripts/build-wiki.mjs && node scripts/build-site.mjs && node scripts/build-public-watch.mjs && node scripts/prerender-news.mjs && node scripts/validate-links.mjs && node scripts/check-site.mjs",
+    "preview:watch": "node scripts/serve-watch.mjs",
+    "preview:visitor": "node scripts/serve-watch.mjs --visitor",
+    "publish:watch": "node scripts/publish-watch-cloud.mjs",
     "check:browser": "node scripts/check-browser.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "gray-matter": "^4.0.3",
     "markdown-it": "^14.1.0"
   }

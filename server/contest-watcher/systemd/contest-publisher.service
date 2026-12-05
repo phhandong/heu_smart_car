@@ -1,0 +1,25 @@
+[Unit]
+Description=Contest watcher (optional outbound Vercel snapshot synchronization)
+After=network-online.target contest-visitor.service
+Wants=network-online.target
+Requires=contest-visitor.service
+
+[Service]
+Type=simple
+User=contest-watch
+Group=contest-watch
+WorkingDirectory=/opt/heu_smart_car
+EnvironmentFile=/etc/contest-watch/publisher.env
+Environment=WATCH_READONLY_PORT=4175
+ExecStart=/usr/bin/node /opt/heu_smart_car/scripts/publish-watch-cloud.mjs --loop
+Restart=on-failure
+RestartSec=10s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+InaccessiblePaths=/var/lib/contest-watch
+
+[Install]
+WantedBy=multi-user.target

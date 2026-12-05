@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>网页变更追踪 · info-hub</title>
+  <style>
+    :root {
+      font-family: Inter, "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+      color: #172326; background: #f3f6f5;
+      --ink:#172326; --muted:#586b6d; --dim:#718486; --edge:#d9e4e1;
+      --brand:#0d6455; --brand-bg:#dcefe8; --white:#fff; --canvas:#f3f6f5;
+      --plus:#08634a; --plus-bg:#e3f4eb; --minus:#973b42; --minus-bg:#fcecee;
+      --page-gutter:clamp(12px,2.1vw,46px); --reading-pad:clamp(12px,1.55vw,30px);
+      --mono: "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace;
+    }
+    *, *::before, *::after { box-sizing:border-box; }
+    body { margin:0; }
+    button,input { font:inherit; }
+    button,a { -webkit-tap-highlight-color:transparent; }
+    button { color:inherit; cursor:pointer; }
+    button:disabled { cursor:wait; opacity:.65; }
+    button:focus-visible,a:focus-visible,input:focus-visible { outline:2px solid #117e6a; outline-offset:3px; }
+    a { color:var(--brand); }
+    .sr-only { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; white-space:nowrap; }
+    [hidden] { display:none !important; }
+    .top { border-bottom:1px solid var(--edge); background:var(--white); }
+    .top-inner,.shell { width:100%; max-width:2360px; margin-inline:auto; padding-inline:var(--page-gutter); }
+    .top-inner { padding-block:clamp(10px,1.35vw,17px); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; }
+    .brand { display:flex; gap:10px; align-items:center; font-weight:760; letter-spacing:-.035em; font-size:20px; }
+    .brand-mark { border-radius:10px; display:grid; place-items:center; background:#0c6154; color:white; width:34px; height:34px; }
+    .env { border:1px solid var(--edge); border-radius:99px; padding:6px 11px; font-size:12px; color:var(--muted); white-space:nowrap; }
+    .env::before { content:""; display:inline-block; width:7px; height:7px; background:#1d866d; border-radius:99px; margin-right:7px; }
+    .env.demo::before { background:#ad681d; }
+    .shell { padding-block:clamp(17px,2.3vw,32px) 32px; }
+    .intro { display:flex; justify-content:space-between; align-items:end; gap:20px; margin-bottom:24px; }
+    .eyebrow { color:var(--brand); font-size:11px; font-weight:720; font-family:var(--mono); letter-spacing:.13em; margin:0 0 10px; }
+    h1 { margin:0; font-size:clamp(27px,3.3vw,40px); line-height:1.2; letter-spacing:-.05em; }
+    .subtitle { margin:9px 0 0; color:var(--muted); font-size:14px; line-height:1.6; }
+    .tools,.detail-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .button { border:1px solid var(--edge); background:var(--white); padding:9px 12px; min-height:36px; border-radius:8px; font-size:13px; font-weight:650; white-space:nowrap; }
+    .button:hover { background:#edf4f1; }
+    .button.primary { background:var(--brand); color:var(--white); border-color:var(--brand); }
+    .button.primary:hover { background:#0b5045; }
+    .notice { margin:0 0 16px; border:1px solid #eadcc5; background:#fff8e9; padding:10px 13px; color:#70541f; font-size:13px; line-height:1.5; border-radius:8px; }
+    .notice.persistent { border-color:#d2e5dd; color:#185948; background:#e8f4ef; margin-top:14px; margin-bottom:0; }
+    .check-all-status { display:flex; align-items:center; flex-wrap:wrap; gap:7px 14px; border-color:#d2e5dd; color:#185948; background:#edf7f1; }
+    .check-all-status[data-state="error"] { border-color:#eadcc5; background:#fff8e9; color:#70541f; }
+    .check-all-status progress { height:8px; width:min(160px,100%); accent-color:var(--brand); }
+    .workspace { display:grid; grid-template-columns:clamp(190px,14vw,300px) minmax(0,1fr) clamp(176px,12vw,248px); gap:clamp(10px,1vw,18px); align-items:start; }
+    .panel { min-width:0; background:var(--white); border:1px solid var(--edge); border-radius:12px; }
+    .section-head { padding:15px 15px 13px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:5px 8px; border-bottom:1px solid #e7edeb; }
+    .section-head h2 { margin:0; font-size:14px; font-weight:730; }
+    .section-stat { color:var(--muted); font-size:11px; white-space:nowrap; }
+    .directory,.history { padding:7px; display:grid; gap:4px; max-height:min(640px,calc(100dvh - 90px)); overflow:auto; }
+    .entry,.revision { display:block; width:100%; text-align:left; background:transparent; border:1px solid transparent; border-radius:8px; padding:9px; }
+    .entry:hover,.revision:hover { background:#f1f7f5; }
+    .entry.selected,.revision.selected { background:#edf6f2; border-color:#cce3d9; }
+    .entry.pinned { box-shadow:inset 3px 0 #167862; }
+    .entry.pair-start { margin-top:4px; border-top-color:#e2ebe8; }
+    .entry-title,.revision-top { display:flex; align-items:baseline; justify-content:space-between; gap:5px; font-weight:700; font-size:13px; }
+    .entry-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+    .entry-meta,.revision-time,.revision-change { margin-top:5px; color:var(--muted); font-size:11px; line-height:1.4; }
+    .entry-meta { overflow-wrap:anywhere; }
+    .pin-label { margin-right:5px; color:var(--brand); font-weight:720; }
+    .badge { display:inline-block; flex:none; font:700 11px/1.4 var(--mono); min-width:22px; text-align:center; border-radius:99px; padding:2px 6px; color:#094e42; background:#cfe9df; }
+    .entry-error { color:var(--minus); }
+    .detail { min-height:455px; }
+    .detail-top { padding:19px var(--reading-pad) 16px; border-bottom:1px solid #e7edeb; }
+    .detail-top,.tabs,.timeline { scroll-margin-block-start:12px; }
+    .detail-top h2 { margin:0 0 8px; font-size:22px; letter-spacing:-.03em; overflow-wrap:anywhere; }
+    .detail-meta { display:flex; align-items:center; flex-wrap:wrap; gap:5px 11px; color:var(--muted); font-size:12px; line-height:1.5; }
+    .detail-actions { margin-top:14px; }
+    .detail-actions .button { min-height:30px; padding:6px 10px; font-weight:600; font-size:12px; }
+    .surface { padding:16px var(--reading-pad) 20px; }
+    .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; align-items:center; }
+    .tab { border:1px solid transparent; border-radius:7px; padding:6px 9px; font-size:12px; color:var(--muted); background:transparent; }
+    .tab[aria-pressed=true] { color:var(--brand); font-weight:700; border-color:#d6e8e1; background:#edf6f2; }
+    .read-label { margin-left:auto; color:var(--muted); font-size:11px; text-align:right; }
+    .history-jump { display:none; font-size:12px; text-underline-offset:2px; }
+    /* The document scrolls the article; only intrinsically wide blocks scroll sideways. */
+    .visible-copy { white-space:pre-wrap; overflow-wrap:anywhere; margin:0; font:15px/1.8 "Segoe UI","Microsoft YaHei UI",sans-serif; color:#293738; }
+    .view-title { display:block; font-weight:750; color:#222226; margin:0 0 18px; font-size:24px; line-height:1.36; overflow-wrap:anywhere; }
+    .article-copy { color:#333; font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; overflow-wrap:anywhere; max-width:100%; }
+    .article-copy p,.article-copy ul,.article-copy ol,.article-copy dl { margin:0 0 16px; }
+    .article-copy ul,.article-copy ol { padding-inline-start:2em; }
+    .article-copy li>ul,.article-copy li>ol,.article-copy li>p { margin-bottom:6px; }
+    .article-copy h1,.article-copy h2,.article-copy h3,.article-copy h4,.article-copy h5,.article-copy h6 { margin:22px 0 12px; color:#24262b; line-height:1.33; font-weight:700; }
+    .article-copy h1 { font-size:1.72em; }
+    .article-copy h2 { font-size:1.48em; }
+    .article-copy h3 { font-size:1.26em; }
+    .article-copy h4 { font-size:1.12em; }
+    .article-copy a { color:#2762a8; text-decoration:none; }
+    .article-copy a:hover { text-decoration:underline; }
+    .article-copy blockquote { padding:10px 16px; margin:15px 0; color:#5c6370; background:#f6f8fa; border-left:4px solid #d9e1e8; }
+    .article-copy blockquote>:last-child { margin-bottom:0; }
+    .article-copy pre { background:#f6f8fa; border:1px solid #e6ebef; border-radius:5px; margin:0 0 16px; padding:11px 13px; white-space:pre; overflow-x:auto; tab-size:4; }
+    .article-copy code,.article-copy kbd,.article-copy samp { font: .88em/1.56 var(--mono); }
+    .article-copy :not(pre)>code { padding:2px 5px; background:#f4f5f6; color:#b63b54; border-radius:3px; }
+    .article-copy pre code { color:#263c52; }
+    .article-copy .hljs-keyword,.article-copy .hljs-name,.article-copy .token.keyword { color:#8952a0; }
+    .article-copy .hljs-string,.article-copy .token.string { color:#38734f; }
+    .article-copy .hljs-comment,.article-copy .token.comment { color:#697785; }
+    .article-copy img { max-width:100%; height:auto; border-radius:2px; vertical-align:middle; }
+    .article-copy figure { margin:14px 0 18px; }
+    .article-copy figcaption,.article-copy caption { color:#5d676e; font-size:.88em; }
+    .article-copy figcaption { padding:6px 0; }
+    .article-copy .article-table-wrap { max-width:100%; overflow-x:auto; margin:14px 0 18px; }
+    .article-copy table:has(> :is(thead,tbody) > tr > :nth-child(4)) { min-inline-size:max(100%,38rem); }
+    .article-copy table { font-size:.93em; border-collapse:collapse; border-spacing:0; }
+    .article-copy th,.article-copy td { padding:7px 11px; border:1px solid #dee3e8; }
+    .article-copy th { min-inline-size:3.5em; background:#f3f6f8; font-weight:650; }
+    .article-copy tbody tr:nth-child(2n) { background:#fbfcfd; }
+    .article-copy table p { margin:0; }
+    .article-copy math[display="block"] { max-inline-size:100%; overflow-x:auto; }
+    .article-copy hr { margin:22px 0; border:0; border-top:1px solid #e1e5e8; }
+    .article-copy .katex .katex-html,.article-copy .katex .katex-mathml { font-family:"Cambria Math","Times New Roman",serif; }
+    .article-copy .katex:has(.katex-mathml)>.katex-html { display:none; }
+    .layout-note { margin:0 0 12px; font-size:12px; line-height:1.5; color:var(--muted); }
+    .diff-info { font-size:12px; margin:0 0 10px; color:var(--muted); line-height:1.6; }
+    .diff { font:12px/1.6 var(--mono); border:1px solid var(--edge); border-radius:8px; overflow:hidden; }
+    .line { display:grid; grid-template-columns:24px minmax(0,1fr); padding:2px 9px; white-space:pre-wrap; overflow-wrap:anywhere; background:#fff; }
+    .line.add { background:var(--plus-bg); color:var(--plus); }
+    .line.delete { background:var(--minus-bg); color:var(--minus); }
+    .line.hunk { background:#edf1f4; color:#435961; }
+    .line-sign { text-align:left; user-select:none; }
+    .plus { color:var(--plus); margin-right:8px; font-variant-numeric:tabular-nums; }
+    .minus { color:var(--minus); font-variant-numeric:tabular-nums; }
+    .revision-top .revision-time { margin:0; font-size:12px; font-weight:700; color:var(--brand); font-variant-numeric:tabular-nums; }
+    .revision-top .revision-change { margin:0; font-size:10px; white-space:nowrap; }
+    .revision-top { align-items:center; flex-wrap:wrap; }
+    .blank { margin:0; color:var(--muted); font-size:13px; line-height:1.65; padding:12px; }
+    .welcome { min-height:455px; display:grid; align-content:center; justify-items:start; padding:35px 11%; }
+    .welcome h2 { font-size:22px; margin:0 0 8px; }
+    .welcome p { font-size:14px; line-height:1.65; margin:0 0 15px; max-width:32em; color:var(--muted); }
+    .foot { color:var(--muted); font-size:11px; margin-top:16px; line-height:1.6; }
+    dialog { border:1px solid var(--edge); border-radius:14px; box-shadow:0 14px 60px #18443935; padding:21px; color:var(--ink); width:min(440px,calc(100vw - 36px)); }
+    dialog::backdrop { background:#122b2980; }
+    dialog h2 { font-size:20px; margin:0 0 10px; }
+    dialog p,dialog label { color:var(--muted); font-size:13px; line-height:1.6; }
+    .field { width:100%; border:1px solid var(--edge); border-radius:7px; padding:9px; margin:5px 0 10px; color:var(--ink); }
+    .consent { display:flex; align-items:start; gap:6px; }
+    .consent input { margin-top:4px; accent-color:var(--brand); }
+    .dialog-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:15px; }
+    .bark-actions { flex-wrap:wrap; }
+    .bark-state { display:inline-flex; padding:3px 8px; border:1px solid var(--edge); border-radius:20px; margin:0 0 3px; font-size:12px; }
+    .bark-state[data-enabled="true"] { border-color:#c8ded6; color:var(--brand); background:#edf7f2; }
+    .bark-switch { margin:9px 0 13px; }
+    #bark-message { margin:12px 0 0; }
+    @media (min-width:1200px) and (min-height:500px) {
+      .workspace > .panel:not(.detail) { position:sticky; top:12px; }
+    }
+    @media (801px <= width < 1200px) {
+      .workspace { grid-template-columns:clamp(180px,22vw,235px) minmax(0,1fr); grid-template-rows:auto 1fr; }
+      .timeline { grid-column:1; grid-row:2; }
+      .detail { grid-column:2; grid-row:1 / span 2; }
+      .directory { max-height:clamp(110px,43dvh,380px); }
+      .history { max-height:clamp(100px,32dvh,270px); }
+    }
+    @media (width < 801px) {
+      .intro { display:block; margin-bottom:17px; }
+      .tools { margin-top:12px; }
+      .workspace { grid-template-columns:minmax(0,1fr); }
+      .directory,.history { max-height:clamp(90px,28dvh,224px); }
+      .detail,.welcome { min-height:255px; }
+      .history-jump { display:inline-block; padding:6px 4px; }
+      .read-label { flex-basis:100%; margin:0; text-align:start; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 5v14m6-12h4a3 3 0 0 1 0 6h-4M6 13h6"/><circle cx="6" cy="5" r="1.8" fill="#0c6154"/><circle cx="6" cy="19" r="1.8" fill="#0c6154"/><circle cx="12" cy="7" r="1.8" fill="#0c6154"/><circle cx="12" cy="13" r="1.8" fill="#0c6154"/></svg>
+        </span>
+        info-hub
+      </div>
+      <div class="env" id="environment">本地运行</div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <header class="intro">
+      <div>
+        <p class="eyebrow">CHANGE TRACKER / 01</p>
+        <h1>网页变更追踪</h1>
+        <p class="subtitle">从目录发现未读更新，按时间核对每一次已检测到的增删。</p>
+        <p class="subtitle" id="watch-schedule" hidden></p>
+      </div>
+      <div class="tools">
+        <button class="button" id="check-all-button" type="button" aria-controls="check-all-status" hidden>立即检查全部</button>
+        <button class="button" id="demo-button" type="button">加载演示</button>
+        <button class="button" id="bark-button" type="button" aria-haspopup="dialog" hidden>Bark 推送</button>
+        <button class="button" id="enable-all-button" type="button" hidden>启用待确认正文追踪</button>
+        <button class="button primary" id="add-button" type="button">＋ 添加网页</button>
+      </div>
+    </header>
+    <div class="notice" id="app-message" role="status" hidden></div>
+    <div class="notice check-all-status" id="check-all-status" hidden>
+      <span id="check-all-summary" role="status" aria-live="polite" aria-atomic="true"></span>
+      <progress id="check-all-progress" aria-label="网页检查进度" hidden></progress>
+    </div>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="directory-title">
+        <div class="section-head"><h2 id="directory-title">监控目录</h2><span class="section-stat" id="directory-stat">0 个网页</span></div>
+        <nav class="directory" id="directory" aria-label="网页目录"></nav>
+      </section>
+
+      <section class="panel detail" aria-label="网页正文及更新对比">
+        <div class="welcome" id="welcome">
+          <p class="eyebrow">SELECT A PAGE</p>
+          <h2>选择要查看的网页</h2>
+          <p>打开目录项可查看原文排版。在「更新记录」中可按时间回看更新，以及它相对上一次记录的增删。</p>
+          <button class="button" id="welcome-demo" type="button">体验一篇示例</button>
+        </div>
+        <div id="selected-detail" hidden>
+          <header class="detail-top">
+            <h2 id="page-title"></h2>
+            <div class="detail-meta">
+              <a id="source-link" target="_blank" rel="noopener noreferrer">打开原网页 ↗</a>
+              <a id="source-license" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" hidden>CC BY-SA 4.0</a>
+              <span id="last-checked"></span><span id="watch-status"></span>
+            </div>
+            <div class="detail-actions">
+              <button class="button" id="check-button" type="button">立即检查</button>
+              <button class="button" id="latest-button" type="button" hidden>查看最新并标为已读</button>
+              <button class="button" id="enable-button" type="button" hidden>启用正文追踪</button>
+              <button class="button" id="rename-button" type="button" hidden>修改目录名称</button>
+            </div>
+            <div class="notice persistent" id="opened-notice" hidden></div>
+          </header>
+          <div class="surface">
+            <div class="tabs" role="group" aria-label="正文展示方式">
+              <button class="tab" id="content-tab" type="button" aria-pressed="true">原文排版</button>
+              <button class="tab" id="diff-tab" type="button" aria-pressed="false">增删对比</button>
+              <a class="history-jump" href="#update-timeline">更新记录 ↓</a>
+              <span class="read-label" id="view-version"></span>
+            </div>
+            <div id="version-body" tabindex="0" role="region" aria-label="正文或增删内容"></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel timeline" id="update-timeline" aria-labelledby="timeline-title" tabindex="-1">
+        <div class="section-head"><h2 id="timeline-title">更新记录</h2><span class="section-stat" id="history-stat">0 条</span></div>
+        <div class="history" id="history"></div>
+      </aside>
+    </div>
+    <p class="foot">更新时间显示为北京时间。原文提供更新时间时优先显示原文时间，否则显示本地发现时间。两次检查之间的变动不一定能采集到。</p>
+  </main>
+
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <form id="add-form">
+      <h2 id="add-title">添加监控网页</h2>
+      <p>输入要监控的 CSDN 公开博文地址。首次保存只建立初始记录，不计入未读更新。</p>
+      <label for="url">网页地址</label>
+      <input class="field" type="url" id="url" name="url" required placeholder="https://blog.csdn.net/…/article/details/…">
+      <label class="consent"><input type="checkbox" id="permission" required><span>我确认该网页允许自动访问及在本地保存正文。</span></label>
+      <div class="notice" id="dialog-message" role="status" hidden></div>
+      <div class="dialog-actions">
+        <button class="button" id="close-dialog" type="button">取消</button>
+        <button class="button primary" id="save-watch" type="submit">添加监控</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="enable-dialog" aria-labelledby="enable-title">
+    <form id="enable-form">
+      <h2 id="enable-title">启用正文追踪</h2>
+      <p id="enable-context"></p>
+      <p>若不确定是否允许，先保留目录条目，仍可直接打开原网页。</p>
+      <label class="consent"><input type="checkbox" id="enable-permission" required><span>我确认这些条目允许自动读取和在本机保存正文。</span></label>
+      <div class="notice" id="enable-message" role="status" hidden></div>
+      <div class="dialog-actions">
+        <button class="button" id="enable-close" type="button">取消</button>
+        <button class="button primary" id="enable-save" type="submit">启用追踪</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="rename-dialog" aria-labelledby="rename-title">
+    <form id="rename-form">
+      <h2 id="rename-title">修改目录名称</h2>
+      <p>只改本地目录名称，不会改动原网页标题或更新记录。留空显示原始标题。</p>
+      <label for="rename-value">目录名称（可选）</label>
+      <input class="field" type="text" id="rename-value" name="display_name" maxlength="60" placeholder="例如：极速组细则">
+      <div class="notice" id="rename-message" role="status" hidden></div>
+      <div class="dialog-actions">
+        <button class="button" id="rename-close" type="button">取消</button>
+        <button class="button primary" id="rename-save" type="submit">保存名称</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="bark-dialog" aria-labelledby="bark-title">
+    <form id="bark-form" autocomplete="off">
+      <h2 id="bark-title">Bark 手机推送</h2>
+      <p id="bark-state" class="bark-state" role="status">正在读取设置…</p>
+      <p>在手机的 Bark App 复制推送链接，粘贴到这里。链接含设备密钥，请勿发到聊天或分享给他人。</p>
+      <label for="bark-url">Bark 推送链接</label>
+      <input class="field" type="password" id="bark-url" name="bark_endpoint" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="2048" placeholder="粘贴 https:// 开头的 Bark 链接" aria-describedby="bark-url-help">
+      <p id="bark-url-help">仅支持 Bark 官方推送地址 api.day.app。已保存的链接不会回显。</p>
+      <label class="consent bark-switch"><input type="checkbox" id="bark-enabled"><span>网页有新更新时，自动推送到手机</span></label>
+      <p>同一轮定时检查中有多篇网页更新时，只发送一条汇总通知。只有一篇更新时，通知附原文链接。不发送正文；首次记录和未发现变更的检查不推送。</p>
+      <div class="notice" id="bark-message" role="status" hidden></div>
+      <div class="dialog-actions bark-actions">
+        <button class="button" id="bark-close" type="button">关闭</button>
+        <button class="button" id="bark-test" type="button" disabled>发送测试</button>
+        <button class="button primary" id="bark-save" type="submit" disabled>保存设置</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+  (() => {
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const make = (tag, cls, text) => {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text !== undefined) node.textContent = String(text);
+      return node;
+    };
+    const apiMode = location.protocol !== "file:";
+    const demoStoreName = "infohub.watch.static.v1";
+    const readerStoreName = "infohub.watch.reader.v1";
+    const demoTitle = "给 Python 项目补一份可维护的日志";
+    const demoDate = (rev) => new Date(Date.UTC(2026, 10, 24, 1 + rev, 15));
+    const baseContent = [
+      "这篇笔记记录如何为 Python 命令行工具设置日志。",
+      "",
+      "一、设置默认级别",
+      "默认只输出 WARNING 级别及以上的消息。",
+      "",
+      "二、记录任务上下文",
+      "把错误原因写进控制台输出。",
+      "",
+      "三、准备上线",
+      "临时保留两份调试文件。"
+    ];
+    const secondContent = baseContent.map((line) =>
+      line === "把错误原因写进控制台输出。" ? "记录任务 ID 和失败原因，便于关联同一次运行。" : line
+    ).concat("", "将输出时间统一保存并注明时区。");
+    const thirdContent = secondContent.filter((line) => line !== "临时保留两份调试文件。")
+      .concat("", "测试时覆盖任务成功和失败两条分支。");
+    const rows = (oldLines, newLines) => {
+      const table = Array.from({length:oldLines.length + 1}, () => new Uint16Array(newLines.length + 1));
+      for (let i=oldLines.length-1; i>=0; i--) {
+        for (let j=newLines.length-1; j>=0; j--) {
+          table[i][j] = oldLines[i] === newLines[j] ? 1 + table[i+1][j+1] : Math.max(table[i+1][j], table[i][j+1]);
+        }
+      }
+      const out = [];
+      let i=0, j=0;
+      while (i<oldLines.length || j<newLines.length) {
+        if (i<oldLines.length && j<newLines.length && oldLines[i] === newLines[j]) out.push({op:"context",text:oldLines[i++]}), j++;
+        else if (i<oldLines.length && (j===newLines.length || table[i+1][j]>=table[i][j+1])) out.push({op:"delete",text:oldLines[i++]});
+        else out.push({op:"add",text:newLines[j++]});
+      }
+      return out;
+    };
+    let local = {through:1, latest:3};
+    try {
+      const stored = JSON.parse(localStorage.getItem(demoStoreName));
+      if (stored && Number.isInteger(stored.through) && Number.isInteger(stored.latest) && stored.latest >= 3 && stored.latest <= 20) {
+        local = {through:Math.max(1, Math.min(stored.through,stored.latest)), latest:stored.latest};
+      }
+    } catch {}
+    function saveDemo() {
+      try { localStorage.setItem(demoStoreName, JSON.stringify(local)); } catch {}
+    }
+    const escapeHTML = (value) => String(value).replace(/[&<>"]/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[char]);
+    function demoVersion(version) {
+      const versions = [[],baseContent,secondContent,thirdContent];
+      for (let n=4; n<=local.latest; n++) {
+        versions.push(versions[n-1].concat("", "演示检查 " + (n-3) + "：补充一条新的验证记录。"));
+      }
+      const selected = versions[version];
+      if (!selected) throw new Error("未找到此条更新记录");
+      const diff = version === 1 ? [] : [...rows(versions[version-1], selected)];
+      return {
+        version, title:demoTitle, content:selected.join("\n"),
+        article_html:selected.filter(Boolean).map(line => {
+          const tag = /^[一二三]、/.test(line) ? "h2" : "p";
+          return "<" + tag + ">" + escapeHTML(line) + "</" + tag + ">";
+        }).join("") + "<table><thead><tr><th>级别</th><th>使用场景</th></tr></thead><tbody><tr><td>WARNING</td><td>运行异常</td></tr></tbody></table>",
+        detected_at:demoDate(version).toISOString(), diff,
+        added:diff.filter(item => item.op === "add").length, deleted:diff.filter(item => item.op === "delete").length
+      };
+    }
+    function demoWatch() {
+      return {id:"local-example",url:"",title:demoTitle,unread:local.latest-local.through,latest_version:local.latest,
+        last_checked_at:demoDate(local.latest).toISOString(),status:"ok",error:"",is_demo:true};
+    }
+    async function request(path, body) {
+      if (!apiMode) {
+        if (path === "/api/watches" && body === undefined) return {watches:[demoWatch()]};
+        if (path === "/api/demo") {
+          local = {through:1,latest:3}; saveDemo(); return {};
+        }
+        if (path === "/api/watches/local-example") {
+          const versions = Array.from({length:local.latest}, (_, i) => demoVersion(i+1)).reverse();
+          return {watch:demoWatch(),versions,latest:versions[0]};
+        }
+        if (path === "/api/watches/local-example/read") {
+          local.through = Math.max(local.through, Math.min(body.through_version,local.latest)); saveDemo(); return {};
+        }
+        if (path === "/api/watches/local-example/check") {
+          local.latest = Math.min(local.latest+1, 20); saveDemo(); return {};
+        }
+        if (path.startsWith("/api/watches/local-example/versions/")) return demoVersion(Number(path.split("/").pop()));
+        throw new Error("请启动本地服务后添加真实网页。");
+      }
+      const res = await fetch(path, body === undefined
+        ? {cache:"no-store"}
+        : {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      let json;
+      try { json = await res.json(); } catch { throw new Error("本地服务未返回可读的结果（HTTP " + res.status + "）。"); }
+      if (!res.ok) throw new Error(json.error || "请求未完成（HTTP " + res.status + "）。");
+      return json;
+    }
+    const at = (id) => "/api/watches/" + encodeURIComponent(id);
+    const stamp = new Intl.DateTimeFormat("zh-CN", {
+      timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false
+    });
+    function datetime(value) {
+      if (!value) return "尚未检查";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? String(value) : stamp.format(date);
+    }
+    function validTime(value) { return Boolean(value) && Number.isFinite(new Date(value).getTime()); }
+    function updateTime(item, cls) {
+      const sourceTime = item?.source_updated_at;
+      const fromSource = validTime(sourceTime);
+      const value = fromSource ? sourceTime : item?.detected_at;
+      const time = make("time",cls,validTime(value) ? datetime(value) : "时间未记录");
+      if (validTime(value)) time.dateTime = new Date(value).toISOString();
+      time.title = fromSource ? "原文更新时间（北京时间）" : "本地发现时间（北京时间）";
+      return time;
+    }
+    function safeLink(value) {
+      try {
+        const u = new URL(value);
+        return u.protocol === "https:" && !u.port && ["blog.csdn.net","bbs.csdn.net","zhuoqing.blog.csdn.net"].includes(u.hostname) && !u.username && !u.password ? u : null;
+      } catch { return null; }
+    }
+    function displayName(watch, fallback) {
+      return watch.display_name || watch.title || fallback || watch.url || "未命名网页";
+    }
+    const articleTags = new Set(
+      "a abbr address article b blockquote br caption cite code col colgroup dd del details div dl dt em figcaption figure font h1 h2 h3 h4 h5 h6 hr i img ins kbd li mark ol p pre q s samp section small span strong sub summary sup table tbody td tfoot th thead time tr u ul var wbr".split(" ")
+    );
+    const mathTags = new Set("math mrow mi mn mo mfrac msup msub msubsup mroot msqrt mtable mtr mtd munder mover munderover mpadded mspace mtext semantics".split(" "));
+    const mathNS = "http://www.w3.org/1998/Math/MathML";
+    const htmlNS = "http://www.w3.org/1999/xhtml";
+    const safeArticleID = /^[a-zA-Z0-9_\p{Script=Han}][a-zA-Z0-9_.:\p{Script=Han}-]{0,159}$/u;
+    const safeDimension = /^(?:\d{1,4}(?:\.\d{1,2})?)(?:%|px|em|rem)?$/i;
+    const safeColor = /^(?:#[0-9a-f]{3,8}|[a-z]{2,22}|rgba?\(\s*[\d.,% ]{1,38}\s*\))$/i;
+    function articleURL(raw, sourceURL, image = false) {
+      if (!raw || /[\x00-\x20]/.test(raw)) return null;
+      try {
+        const url = sourceURL ? new URL(raw, sourceURL) : new URL(raw);
+        if (url.username || url.password) return null;
+        if (image) return url.protocol === "https:" && !url.port &&
+          (url.hostname === "csdnimg.cn" || url.hostname.endsWith(".csdnimg.cn")) ? url.href : null;
+        return ["http:","https:"].includes(url.protocol) ? url.href : null;
+      } catch { return null; }
+    }
+    function articleFragment(html, sourceURL) {
+      const inert = document.createElement("template");
+      inert.innerHTML = html;
+      const result = document.createDocumentFragment();
+      function copy(node, parent, depth) {
+        if (depth > 100) return;
+        if (node.nodeType === Node.TEXT_NODE) {
+          parent.append(document.createTextNode(node.data));
+          return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        const tag = node.localName;
+        if (node.namespaceURI === mathNS && mathTags.has(tag)) {
+          const math = document.createElementNS(mathNS,tag);
+          if (tag === "math" && node.getAttribute("display") === "block") math.setAttribute("display","block");
+          for (const child of node.childNodes) copy(child,math,depth+1);
+          parent.append(math);
+          return;
+        }
+        if (node.namespaceURI !== htmlNS || !articleTags.has(tag)) return;
+        const child = document.createElement(tag === "font" ? "span" : tag);
+        const id = node.getAttribute("id");
+        if (id && safeArticleID.test(id)) child.id = "article-ref-" + id;
+        const classes = [...node.classList].filter(name => /^(?:hljs(?:-[\w-]+)?|lang(?:uage)?-[\w-]+|token|keyword|string|comment|katex(?:-[\w-]+)?)$/.test(name));
+        if (classes.length) child.className = classes.join(" ");
+        const title = node.getAttribute("title");
+        if (title) child.title = title.slice(0,500);
+        const align = node.getAttribute("align") || node.style.textAlign;
+        if (/^(?:left|right|center|justify)$/.test(align || "")) child.style.textAlign = align;
+        if (tag === "a") {
+          const href = node.getAttribute("href");
+          if (href?.startsWith("#") && safeArticleID.test(href.slice(1))) {
+            child.href = "#article-ref-" + href.slice(1);
+          } else {
+            const url = articleURL(href,sourceURL);
+            if (url) {
+              child.href = url;
+              child.target = "_blank";
+              child.rel = "noopener noreferrer";
+            }
+          }
+        } else if (tag === "img") {
+          const url = articleURL(node.getAttribute("src"),sourceURL,true);
+          const alt = node.getAttribute("alt") || "";
+          if (!url) {
+            if (alt) parent.append(document.createTextNode(alt));
+            return;
+          }
+          child.src = url;
+          child.alt = alt;
+          child.loading = "lazy";
+          child.decoding = "async";
+          child.referrerPolicy = "no-referrer";
+          const width = node.getAttribute("width");
+          const height = node.getAttribute("height");
+          if (width && safeDimension.test(width)) child.style.width = /^\d+$/.test(width) ? width+"px" : width;
+          if (height && /^\d{1,4}$/.test(height) && width && /^\d{1,4}$/.test(width) && Number(width) && Number(height)) {
+            child.style.aspectRatio = width + " / " + height;
+          }
+        }
+        if (tag === "font") {
+          const color = node.getAttribute("color");
+          const size = node.getAttribute("size");
+          const face = node.getAttribute("face");
+          if (color && safeColor.test(color)) child.style.color = color;
+          const sizes = ["","0.66em","0.82em","1em","1.15em","1.42em","1.7em","2.1em"];
+          if (size && /^[1-7]$/.test(size)) child.style.fontSize = sizes[Number(size)];
+          if (face && /^[\p{L}\p{N} ,'"_-]{1,90}$/u.test(face)) child.style.fontFamily = face;
+        }
+        if (["th","td"].includes(tag)) {
+          for (const attr of ["colspan","rowspan"]) {
+            const n = node.getAttribute(attr);
+            if (n && /^\d{1,2}$/.test(n) && Number(n) > 0) child.setAttribute(attr,n);
+          }
+          const scope = node.getAttribute("scope");
+          if (/^(?:col|row|colgroup|rowgroup)$/.test(scope || "")) child.setAttribute("scope",scope);
+        }
+        if (tag === "ol" || tag === "li") {
+          const attr = tag === "ol" ? "start" : "value";
+          const n = node.getAttribute(attr);
+          if (n && /^-?\d{1,5}$/.test(n)) child.setAttribute(attr,n);
+        }
+        if (tag === "details" && node.hasAttribute("open")) child.open = true;
+        for (const nested of node.childNodes) copy(nested,child,depth+1);
+        if (tag === "table") {
+          const wrapper = make("div","article-table-wrap");
+          wrapper.append(child);
+          parent.append(wrapper);
+        } else parent.append(child);
+      }
+      for (const node of inert.content.childNodes) copy(node,result,0);
+      return result;
+    }
+    function setNotice(text, id = "app-message") {
+      const el = $(id);
+      el.textContent = text || "";
+      el.hidden = !text;
+    }
+    function placeholder(parent, text) {
+      parent.replaceChildren(make("p","blank",text));
+    }
+    const statusNames = {
+      active:"监控中",ok:"检查正常",changed:"已发现更新",unchanged:"正文无变化",baseline:"已创建基线",
+      pending:"等待检查",queued:"等待检查",never:"等待检查",error:"检查异常",blocked:"访问受限",
+      unavailable:"原文不可用",missing:"原文待复核",missing_pending:"原文待复核",not_modified:"正文无变化",
+      authorization_pending:"待确认正文保存权限"
+    };
+    const categoryNames = {rules:"赛项细则",questions:"赛项提问",general:"综合问题"};
+    const awaitingPermission = w => !w.is_demo && (w.archive_enabled === false || w.status === "authorization_pending");
+    function groupInfo(watch) {
+      const alias = String(watch.display_name || "").trim();
+      const suffix = alias.match(/^(.+?)(细则|提问)$/u);
+      const key = String(watch.group_key || suffix?.[1] || "").trim().normalize("NFKC");
+      const type = suffix?.[2] || ({rules:"细则",questions:"提问"})[watch.category];
+      return key && type ? {key,type} : null;
+    }
+    function directoryOrder(watches) {
+      const sorted = [...watches].sort((a,b) => (Number(b.priority) || 0) - (Number(a.priority) || 0));
+      const first = sorted.filter(w => Number(w.priority)>0 || ["overview","general"].includes(w.category) || displayName(w)==="提问总入口");
+      const firstIds = new Set(first.map(w => w.id));
+      const rest = sorted.filter(w => !firstIds.has(w.id));
+      const pairs = new Map();
+      for (const w of rest) {
+        const info = groupInfo(w);
+        if (!info) continue;
+        if (!pairs.has(info.key)) pairs.set(info.key,{});
+        const pair = pairs.get(info.key);
+        if (!pair[info.type]) pair[info.type] = w;
+      }
+      const output = first.map(w => [w,false]);
+      const listed = new Set();
+      for (const w of rest) {
+        if (listed.has(w.id)) continue;
+        const pair = pairs.get(groupInfo(w)?.key);
+        if (pair?.细则 && pair?.提问 && [pair.细则.id,pair.提问.id].includes(w.id)) {
+          output.push([pair.细则,true],[pair.提问,false]);
+          listed.add(pair.细则.id); listed.add(pair.提问.id);
+        } else {
+          output.push([w,false]);
+          listed.add(w.id);
+        }
+      }
+      return output;
+    }
+    let watches = [], selected = null, detail = null, shown = null, tab = "content", openedUnread = null;
+    let selectionEpoch = 0, listEpoch = 0, versionEpoch = 0;
+    let openedLatest = 0, selectedRecord = null;
+    let renameTarget = null;
+    let enableIds = [];
+    function lastReader() {
+      if (!apiMode) return null;
+      try {
+        const value = JSON.parse(localStorage.getItem(readerStoreName));
+        if (!value || !Number.isSafeInteger(value.id) || value.id < 1 || !safeLink(value.url)) return null;
+        return {id:value.id,url:value.url,
+          version:Number.isSafeInteger(value.version) && value.version > 0 ? value.version : null,
+          tab:value.tab === "diff" ? "diff" : "content"};
+      } catch { return null; }
+    }
+    function rememberReader() {
+      if (!apiMode || !detail || detail.watch.is_demo || !Number.isSafeInteger(selected)) return;
+      try {
+        localStorage.setItem(readerStoreName, JSON.stringify({id:selected,url:detail.watch.url,version:selectedRecord,tab}));
+      } catch {}
+    }
+    function updateLatestButton() {
+      const latestRow = watches.find(w => String(w.id) === String(selected)) || detail?.watch;
+      const latest = Number(latestRow?.latest_version) || 0;
+      $("latest-button").hidden = !latest || (latest <= openedLatest && !(shown && shown.version < latest));
+    }
+    function renderDirectory() {
+      const directory = $("directory");
+      directory.replaceChildren();
+      const totalUnread = watches.reduce((n,w) => n + Math.max(0, Number(w.unread) || 0), 0);
+      $("directory-stat").textContent = watches.length + " 个网页" + (totalUnread ? " · " + totalUnread + " 未读" : "");
+      const awaiting = watches.filter(awaitingPermission).length;
+      $("enable-all-button").hidden = !apiMode || !awaiting;
+      $("enable-all-button").textContent = "启用待确认条目（" + awaiting + "）";
+      if (!watches.length) placeholder(directory, "目录为空。添加链接后，未读更新将显示在网页右侧。");
+      for (const [w,pairStart] of directoryOrder(watches)) {
+        const active = String(w.id) === String(selected);
+        const pinned = Number(w.priority) > 0;
+        const button = make("button", "entry" + (active ? " selected" : "") + (pinned ? " pinned" : "") + (pairStart ? " pair-start" : ""));
+        button.type = "button";
+        if (active) button.setAttribute("aria-current","true");
+        const title = make("span","entry-title");
+        const name = make("span","entry-name",displayName(w));
+        name.title = w.title && w.title !== w.url && w.title !== name.textContent ? name.textContent + " · " + w.title : name.textContent;
+        title.append(name);
+        if (Number(w.unread) > 0) {
+          const count = make("span","badge",w.unread);
+          count.setAttribute("aria-label", w.unread + " 次未读更新");
+          title.append(count);
+        }
+        const url = safeLink(w.url);
+        const waiting = awaitingPermission(w);
+        const label = w.is_demo ? "演示样例" : (categoryNames[w.category] || (url ? url.hostname : "已监控网页"));
+        const meta = make("div","entry-meta" + (w.error && !waiting ? " entry-error" : ""));
+        if (pinned) meta.append(make("span","pin-label","置顶 ·"));
+        meta.append(label + (waiting ? " · 待确认权限" : w.error ? " · 检查异常" : ""));
+        if (validTime(w.latest_source_updated_at) || validTime(w.latest_detected_at)) {
+          meta.append(" · ", updateTime({source_updated_at:w.latest_source_updated_at,detected_at:w.latest_detected_at}));
+        }
+        button.append(title,meta);
+        button.addEventListener("click", () => openWatch(w.id));
+        directory.append(button);
+      }
+      updateLatestButton();
+    }
+    async function refreshDirectory() {
+      const seq = ++listEpoch;
+      const data = await request("/api/watches");
+      if (seq !== listEpoch) return;
+      watches = Array.isArray(data.watches) ? data.watches : [];
+      renderDirectory();
+    }
+    async function refreshDisplayedLayout() {
+      if (tab !== "content" || !shown || shown.article_html || selected === null) return;
+      const id = selected, before = shown.version, seq = versionEpoch;
+      const next = await request(at(id)+"/versions/"+encodeURIComponent(before));
+      if (!next.article_html || selected !== id || seq !== versionEpoch || shown?.version !== before || tab !== "content") return;
+      shown = next;
+      renderVersion();
+    }
+    function changes(summary) {
+      const span = make("span","revision-change");
+      span.append(make("span","plus","+" + (summary.added || 0)),make("span","minus","−" + (summary.deleted || 0)));
+      return span;
+    }
+    function showHistory() {
+      const list = $("history");
+      list.replaceChildren();
+      const versions = detail ? [...detail.versions].sort((a,b) => b.version-a.version) : [];
+      $("history-stat").textContent = versions.length + " 条";
+      if (!versions.length) placeholder(list, selected ? "尚未记录到有效更新。" : "打开目录项后查看历史。");
+      for (const version of versions) {
+        const active = shown && shown.version === version.version;
+        const button = make("button","revision" + (active ? " selected" : ""));
+        button.type = "button";
+        button.setAttribute("aria-pressed", String(Boolean(active)));
+        const top = make("span","revision-top");
+        top.append(updateTime(version,"revision-time"));
+        if (version.version === 1) top.append(make("span","section-stat","首次记录"));
+        else top.append(changes(version));
+        button.append(top);
+        button.addEventListener("click", () => selectVersion(version.version));
+        list.append(button);
+      }
+    }
+    function renderVersion() {
+      $("content-tab").setAttribute("aria-pressed",String(tab==="content"));
+      $("diff-tab").setAttribute("aria-pressed",String(tab==="diff"));
+      const root = $("version-body");
+      root.replaceChildren();
+      $("view-version").replaceChildren(...(shown ? ["更新时间：", updateTime(shown)] : []));
+      if (!shown) {
+        const watch = detail?.watch;
+        if (watch?.display_name && watch.title && watch.title !== watch.url && watch.title !== watch.display_name) {
+          root.append(make("span","view-title",watch.title));
+        }
+        root.append(make("p","blank",watch && awaitingPermission(watch)
+          ? "已保存目录和原文链接。确认允许本地保存后，可启用正文追踪。"
+          : "暂无已捕获的正文。可以点击「立即检查」。"));
+        return;
+      }
+      if (tab === "content") {
+        root.append(make("h3","view-title",shown.title));
+        const markup = shown.article_html;
+        const rendered = typeof markup === "string" && markup.trim() ? articleFragment(markup,detail?.watch?.url) : null;
+        if (rendered?.childNodes.length) {
+          const article = make("article","article-copy");
+          article.append(rendered);
+          root.append(article);
+        } else {
+          root.append(make("p","layout-note","这次记录尚无原文排版，以下显示已保存的文字。"),
+            make("p","visible-copy",shown.content || "（无正文）"));
+        }
+        return;
+      }
+      if (shown.version === 1) return placeholder(root,"这是首次记录，暂无更早记录可以比较。");
+      if (!Array.isArray(shown.diff)) return placeholder(root,"正在读取更新差异…");
+      const info = make("div","diff-info");
+      const previous = detail?.versions?.find(item => item.version === shown.version-1);
+      if (previous) info.append(updateTime(previous)," → ",updateTime(shown)," · ");
+      else info.append("与上一次记录对比 · ",updateTime(shown)," · ");
+      info.append(changes(shown));
+      root.append(info);
+      if (!shown.diff.length) {
+        root.append(make("p","blank","这次记录没有可显示的逐行差异。"));
+        return;
+      }
+      const patch = make("div","diff");
+      for (const change of shown.diff) {
+        const op = ["add","delete","context","hunk"].includes(change.op) ? change.op : "context";
+        const row = make("div","line " + op);
+        const sign = make("span","line-sign",({add:"+",delete:"−",context:" ",hunk:"@"})[op]);
+        sign.setAttribute("aria-label",({add:"新增",delete:"删除",context:"上下文",hunk:"差异位置"})[op]);
+        row.append(sign,make("span","line-text",change.text ?? ""));
+        patch.append(row);
+      }
+      root.append(patch);
+    }
+    function renderDetail() {
+      $("welcome").hidden = Boolean(detail);
+      $("selected-detail").hidden = !detail;
+      if (detail) {
+        const w = detail.watch;
+        $("page-title").textContent = displayName(w, detail.latest?.title);
+        const url = safeLink(w.url);
+        $("source-link").hidden = !url || w.is_demo;
+        if (url) $("source-link").href = url.href;
+        else $("source-link").removeAttribute("href");
+        $("source-license").hidden = !(url && detail.latest && w.archive_basis === "license");
+        $("last-checked").textContent = w.last_checked_at ? "最近检查：" + datetime(w.last_checked_at) : "尚未检查";
+        const waiting = awaitingPermission(w);
+        $("watch-status").textContent = waiting ? statusNames.authorization_pending : w.error ? "检查提示：" + w.error : (statusNames[w.status] || "");
+        $("check-button").textContent = w.is_demo ? "模拟检查" : "立即检查";
+        $("check-button").hidden = waiting;
+        $("enable-button").hidden = !apiMode || !waiting;
+        $("rename-button").hidden = !apiMode || w.is_demo;
+        setNotice(openedUnread > 0 ? "自上次打开以来发现 " + openedUnread + " 次更新。" : "", "opened-notice");
+        renderVersion();
+      }
+      showHistory();
+      renderDirectory();
+    }
+    function revealReadingStart(anchor) {
+      const bounds = anchor.getBoundingClientRect();
+      if (bounds.top < 0 || bounds.bottom > window.innerHeight) anchor.scrollIntoView({block:"start"});
+    }
+    async function openWatch(id, restore = null) {
+      const next = ++selectionEpoch;
+      ++versionEpoch;
+      try {
+        const data = await request(at(id));
+        if (next !== selectionEpoch) return;
+        if (restore && (data.watch.is_demo || restore.url !== data.watch.url)) return;
+        const versions = Array.isArray(data.versions) ? data.versions : [];
+        const record = restore?.version && versions.some(item => item.version === restore.version) ? restore.version : null;
+        let view = data.latest;
+        let mode = restore?.tab === "diff" ? "diff" : "content";
+        const wanted = record ?? view?.version;
+        if (wanted && (wanted !== view?.version || (mode === "diff" && wanted > 1 && !Array.isArray(view?.diff)))) {
+          try { view = await request(at(id)+"/versions/"+encodeURIComponent(wanted)); }
+          catch { mode = "content"; }
+        }
+        if (next !== selectionEpoch) return;
+        selected = id;
+        detail = {...data,versions};
+        shown = view;
+        selectedRecord = record === shown?.version ? record : null;
+        const latest = Number(data.latest?.version) || 0;
+        // Restoring a previous view is not an explicit request to mark new articles read.
+        openedLatest = restore ? Math.max(0, latest - (Number(data.watch.unread) || 0)) : latest;
+        openedUnread = Math.max(0, Number(data.watch.unread) || 0);
+        tab = mode;
+        renderDetail();
+        if (!restore) {
+          rememberReader();
+          revealReadingStart(document.querySelector(".detail-top"));
+        }
+        if (!restore && latest) {
+          await request(at(id)+"/read",{through_version:latest});
+          await refreshDirectory();
+        }
+      } catch (err) { if (next === selectionEpoch && !restore) setNotice(err.message); }
+    }
+    async function selectVersion(version) {
+      const seq = ++versionEpoch, id = selected;
+      try {
+        const next = await request(at(id)+"/versions/"+encodeURIComponent(version));
+        if (seq !== versionEpoch || id !== selected) return;
+        shown = next;
+        selectedRecord = version;
+        tab = version === 1 ? "content" : "diff";
+        renderVersion();
+        showHistory();
+        updateLatestButton();
+        rememberReader();
+        revealReadingStart(document.querySelector(".tabs"));
+      } catch (err) { if (seq === versionEpoch) setNotice(err.message); }
+    }
+    async function showDiff() {
+      tab = "diff";
+      renderVersion();
+      rememberReader();
+      if (!shown || shown.version === 1 || Array.isArray(shown.diff)) return;
+      const seq = ++versionEpoch, id = selected, version = shown.version;
+      try {
+        const next = await request(at(id)+"/versions/"+encodeURIComponent(version));
+        if (seq !== versionEpoch || id !== selected || shown?.version !== version) return;
+        shown = next;
+        renderVersion();
+      } catch (err) { if (seq === versionEpoch) setNotice(err.message); }
+    }
+    function shortServerNotice(text) {
+      setNotice(text || (apiMode ? "" : "离线演示 · 此处为示例数据，不会访问 CSDN。运行本地服务后可添加真实网页。"));
+    }
+    async function action(button, callback, messageId = "app-message") {
+      if (button.disabled) return;
+      button.disabled = true;
+      try { await callback(); }
+      catch (err) { setNotice(err.message, messageId); }
+      finally { button.disabled = false; }
+    }
+    let barkSettings = null, barkBusy = false;
+    function renderBarkSettings() {
+      const configured = barkSettings?.configured === true;
+      const enabled = barkSettings?.enabled === true;
+      const state = $("bark-state");
+      state.dataset.enabled = String(enabled);
+      state.textContent = barkSettings ? (enabled ? "已开启" : configured ? "已配置 · 未开启" : "未配置") : (barkBusy ? "正在读取设置…" : "无法读取设置");
+      $("bark-enabled").disabled = barkBusy || !barkSettings;
+      $("bark-url").disabled = barkBusy || !barkSettings;
+      $("bark-save").disabled = barkBusy || !barkSettings;
+      $("bark-test").disabled = barkBusy || !configured;
+      $("bark-url-help").textContent = configured ? "已保存的链接不会回显；留空保留当前链接。" : "支持 Bark 官方推送地址 api.day.app，请粘贴完整 HTTPS 链接。";
+    }
+    async function barkOperation(action, errorText) {
+      if (barkBusy) return;
+      barkBusy = true;
+      setNotice("", "bark-message");
+      renderBarkSettings();
+      try { await action(); }
+      catch (_) { setNotice(errorText, "bark-message"); }
+      finally { barkBusy = false; renderBarkSettings(); }
+    }
+    $("bark-button").hidden = !apiMode;
+    $("bark-button").addEventListener("click", () => {
+      if (barkBusy || !apiMode) return;
+      barkSettings = null;
+      $("bark-form").reset();
+      $("bark-dialog").showModal();
+      barkOperation(async () => {
+        barkSettings = await request("/api/bark");
+        $("bark-enabled").checked = barkSettings.enabled === true;
+      }, "无法读取 Bark 设置。请确认追踪服务已更新，再重新打开此窗口。");
+    });
+    $("bark-close").addEventListener("click", () => $("bark-dialog").close());
+    $("bark-dialog").addEventListener("close", () => { $("bark-url").value = ""; });
+    $("bark-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (barkBusy || !barkSettings) return;
+      const url = $("bark-url").value.trim();
+      const enabled = $("bark-enabled").checked;
+      if (enabled && !url && barkSettings.configured !== true) {
+        return setNotice("请先粘贴 Bark App 的推送链接。", "bark-message");
+      }
+      if (url) {
+        let parsed;
+        try { parsed = new URL(url); } catch (_) { /* leave invalid URLs for the message below */ }
+        if (!parsed || parsed.origin !== "https://api.day.app" || parsed.username || parsed.password || parsed.pathname === "/") {
+          return setNotice("请输入 Bark App 提供的完整 https://api.day.app/… 链接。", "bark-message");
+        }
+      }
+      barkOperation(async () => {
+        $("bark-url").value = "";
+        barkSettings = await request("/api/bark", url ? {enabled, url} : {enabled});
+        $("bark-enabled").checked = barkSettings.enabled === true;
+        setNotice("设置已保存。可以点击「发送测试」，确认手机能收到。", "bark-message");
+      }, "设置未保存。请检查链接格式，或确认服务仍在运行后重试。");
+    });
+    $("bark-test").addEventListener("click", () => {
+      if (!barkSettings?.configured) return;
+      if ($("bark-url").value.trim()) return setNotice("请先保存新链接，再发送测试。", "bark-message");
+      barkOperation(async () => {
+        await request("/api/bark/test", {});
+        setNotice("Bark 已接受测试通知，请检查手机。", "bark-message");
+      }, "测试发送失败。请核对 Bark 链接及网络连接后重试。");
+    });
+    function updateDemo() {
+      const control = $("demo-button");
+      return action(control, async () => {
+        await request("/api/demo",{});
+        if (!apiMode) {
+          ++selectionEpoch; ++versionEpoch;
+          selected = null; detail = null; shown = null; openedLatest = 0; openedUnread = null;
+          renderDetail();
+        }
+        await refreshDirectory();
+        if (selected && detail?.watch?.is_demo) shortServerNotice("演示样例已在监控目录。");
+        else shortServerNotice(apiMode ? "演示样例已在监控目录。点击目录项查看最新正文与历史。" : "");
+      });
+    }
+    $("demo-button").addEventListener("click", updateDemo);
+    $("welcome-demo").addEventListener("click", updateDemo);
+    $("add-button").addEventListener("click", () => {
+      if (!apiMode) return setNotice("这是静态演示。启动本地服务后，可添加真实网页并执行检查。");
+      setNotice("", "dialog-message");
+      $("add-dialog").showModal();
+      $("url").focus();
+    });
+    $("close-dialog").addEventListener("click", () => $("add-dialog").close());
+    $("add-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      action($("save-watch"), async () => {
+        const url = $("url").value.trim();
+        const parsed = safeLink(url);
+        const blogPath = /^\/[A-Za-z0-9_.-]+\/article\/details\/[0-9]{1,24}\/?$/;
+        const aliasPath = /^\/article\/details\/[0-9]{1,24}\/?$/;
+        if (!parsed || !((parsed.hostname === "blog.csdn.net" && blogPath.test(parsed.pathname)) ||
+            (parsed.hostname === "zhuoqing.blog.csdn.net" && aliasPath.test(parsed.pathname)))) {
+          throw new Error("请输入 CSDN 博文正文的地址，不要使用博客主页或列表地址。");
+        }
+        await request("/api/watches",{url,permission_confirmed:$("permission").checked});
+        $("add-dialog").close();
+        $("add-form").reset();
+        await refreshDirectory();
+        shortServerNotice("已加入监控目录；可打开该项后点击「立即检查」。");
+      }, "dialog-message");
+    });
+    $("rename-button").addEventListener("click", () => {
+      if (!apiMode || !detail || detail.watch.is_demo) return;
+      renameTarget = detail.watch.id;
+      $("rename-value").value = detail.watch.display_name || "";
+      setNotice("", "rename-message");
+      $("rename-dialog").showModal();
+      $("rename-value").select();
+    });
+    $("rename-close").addEventListener("click", () => $("rename-dialog").close());
+    $("rename-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const id = renameTarget;
+      action($("rename-save"), async () => {
+        await request(at(id)+"/rename",{display_name:$("rename-value").value.trim()});
+        $("rename-dialog").close();
+        await refreshDirectory();
+        const row = watches.find(w => String(w.id) === String(id));
+        if (row && detail && String(selected) === String(id)) {
+          detail.watch.display_name = row.display_name;
+          $("page-title").textContent = displayName(detail.watch, detail.latest?.title);
+          if (!shown) renderVersion();
+        }
+        shortServerNotice("目录名称已保存，原网页标题及更新记录未更改。");
+      }, "rename-message");
+    });
+    function openEnableDialog(rows) {
+      enableIds = rows.filter(awaitingPermission).map(w => Number(w.id)).filter(Number.isSafeInteger);
+      if (!apiMode || !enableIds.length) return;
+      $("enable-context").textContent = enableIds.length === 1
+        ? "将为「" + displayName(rows[0]) + "」检查正文并保存初始记录。"
+        : "将为目录里 " + enableIds.length + " 个待确认条目检查正文并保存初始记录。";
+      $("enable-permission").checked = false;
+      setNotice("", "enable-message");
+      $("enable-dialog").showModal();
+    }
+    $("enable-button").addEventListener("click", () => { if (detail) openEnableDialog([detail.watch]); });
+    $("enable-all-button").addEventListener("click", () => openEnableDialog(watches.filter(awaitingPermission)));
+    $("enable-close").addEventListener("click", () => $("enable-dialog").close());
+    $("enable-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const ids = [...enableIds];
+      action($("enable-save"), async () => {
+        await request("/api/watches/enable",{ids,permission_confirmed:$("enable-permission").checked});
+        $("enable-dialog").close();
+        await refreshDirectory();
+        const row = watches.find(w => String(w.id) === String(selected));
+        if (detail && row && ids.includes(Number(row.id))) {
+          detail.watch = row;
+          renderDetail();
+        }
+        shortServerNotice("已启用正文追踪，后台将逐项检查。");
+      }, "enable-message");
+    });
+    let checkAllBusy = false, checkAllSubmitting = false, checkAllPoll = null, checkAllEpoch = 0;
+    let checkAllReading = false, lastCheckAllResult = "";
+    const checkAllRoute = "/api/check-all";
+    const checkCount = value => Number.isSafeInteger(value) && value >= 0 ? value : 0;
+    function showCheckAll(state, message, total = 0, checked = 0) {
+      const panel = $("check-all-status"), bar = $("check-all-progress"), summary = $("check-all-summary");
+      panel.hidden = !message;
+      panel.dataset.state = state;
+      if (summary.textContent !== message) summary.textContent = message;
+      bar.hidden = state !== "queued" && state !== "running";
+      if (total > 0) { bar.max = total; bar.value = Math.min(checked, total); }
+      else bar.removeAttribute("value");
+    }
+    function setCheckAllButton() {
+      const button = $("check-all-button");
+      button.disabled = checkAllBusy || checkAllSubmitting;
+      button.textContent = button.disabled ? "正在检查全部…" : "立即检查全部";
+    }
+    function queueCheckAllPoll(delay = 2000) {
+      clearTimeout(checkAllPoll);
+      checkAllPoll = setTimeout(readCheckAll, delay);
+    }
+    function renderCheckAll(status) {
+      const state = status.state;
+      const wasBusy = checkAllBusy;
+      const source = status.source === "scheduled" ? "定时检查" : "全量检查";
+      const {total, checked, changed, failed, skipped, initial_failed, recovered, retry_pass,
+        retry_limit, retry_checked, retry_total, retry_attempts} = Object.fromEntries(
+        ["total","checked","changed","failed","skipped","initial_failed","recovered","retry_pass",
+          "retry_limit","retry_checked","retry_total","retry_attempts"].map(key => [key,checkCount(status[key])])
+      );
+      checkAllBusy = state === "queued" || state === "running";
+      setCheckAllButton();
+      if (checkAllBusy) {
+        const label = state === "queued" ? "等待开始" : "正在进行";
+        if (status.phase === "retry_wait") {
+          const next = validTime(status.retry_next_at) ? `，预计 ${datetime(status.retry_next_at)} 开始` : "";
+          showCheckAll(state, `${source}首轮已完成。等待第 ${retry_pass}/${retry_limit} 轮复查 ${retry_total} 个失败网页${next}。`);
+        } else if (status.phase === "retry") {
+          showCheckAll(state, `${source}第 ${retry_pass}/${retry_limit} 轮复查：${retry_checked}/${retry_total} 个网页，已恢复 ${recovered} 个。`, retry_total, retry_checked);
+        } else {
+          showCheckAll(state, `${source}${label}${total ? `：${checked}/${total} 个网页` : ""}。`, total, checked);
+        }
+        queueCheckAllPoll();
+      } else {
+        clearTimeout(checkAllPoll);
+        if (state === "idle" && wasBusy) {
+          showCheckAll("error", "上次检查已中断。可重新点击「立即检查全部」。");
+        }
+        if (state === "completed" || state === "error") {
+          const counts = `已检查 ${checked} 个，发现 ${changed} 个更新${initial_failed ? `，首轮失败 ${initial_failed} 个，复查恢复 ${recovered} 个` : ""}，最终失败 ${failed} 个${skipped ? `，跳过 ${skipped} 个` : ""}。`;
+          const fallback = state === "error" ? "检查中断" : "完成";
+          showCheckAll(state, `${source}${fallback}：${counts}${status.error ? ` ${status.error}` : ""}`);
+          const key = JSON.stringify([state,status.source,status.started_at,status.finished_at,total,checked,changed,failed,skipped,retry_attempts,recovered]);
+          if (lastCheckAllResult !== key) {
+            lastCheckAllResult = key;
+            refreshDirectory().then(refreshDisplayedLayout).catch(() => {});
+          }
+        }
+      }
+    }
+    async function readCheckAll() {
+      if (!apiMode) return;
+      if (checkAllSubmitting || checkAllReading) {
+        if (checkAllBusy) queueCheckAllPoll();
+        return;
+      }
+      checkAllReading = true;
+      const seq = checkAllEpoch;
+      try {
+        const state = await request(checkAllRoute);
+        if (seq === checkAllEpoch) renderCheckAll(state);
+      } catch {
+        if (seq === checkAllEpoch && checkAllBusy) {
+          showCheckAll("running", "暂时无法获取全量检查进度，正在重试…");
+          queueCheckAllPoll(3500);
+        }
+      } finally { checkAllReading = false; }
+    }
+    $("check-all-button").hidden = !apiMode;
+    $("check-all-button").addEventListener("click", async () => {
+      if (!apiMode || checkAllBusy || checkAllSubmitting) return;
+      checkAllSubmitting = true;
+      ++checkAllEpoch;
+      setCheckAllButton();
+      showCheckAll("queued", "正在启动全量检查…");
+      try {
+        renderCheckAll(await request(checkAllRoute, {}));
+      } catch (err) {
+        showCheckAll("error", `无法启动全量检查：${err.message}`);
+        queueCheckAllPoll();
+      } finally {
+        checkAllSubmitting = false;
+        setCheckAllButton();
+      }
+    });
+    $("check-button").addEventListener("click", () => {
+      const id = selected;
+      action($("check-button"), async () => {
+        await request(at(id)+"/check",{});
+        await refreshDirectory();
+        if (String(id) === String(selected)) {
+          const w = watches.find(row => String(row.id) === String(id));
+          if (w && Number(w.latest_version) > openedLatest) {
+            if (!openedLatest) {
+              await openWatch(id);
+              shortServerNotice("已保存初始记录。初次建档不计为未读更新。");
+            } else {
+              shortServerNotice("发现正文更新。点击「查看最新并标为已读」即可查看并清除对应的未读记录。");
+            }
+          } else {
+            const data = await request(at(id));
+            if (String(id) === String(selected) && detail) {
+              detail = {...data,versions:Array.isArray(data.versions) ? data.versions : []};
+              if (!shown || shown.version === detail.latest?.version) shown = detail.latest ? {...shown,...detail.latest} : null;
+              renderDetail();
+            }
+            shortServerNotice(w?.error ? "检查未取得有效正文，已保留此前的记录。" : "检查完成，未发现正文更新。");
+          }
+        }
+      });
+    });
+    $("latest-button").addEventListener("click", () => { if (selected !== null) openWatch(selected); });
+    $("content-tab").addEventListener("click", () => { tab = "content"; renderVersion(); rememberReader(); });
+    $("diff-tab").addEventListener("click", showDiff);
+    $("environment").textContent = apiMode ? "本地工作台" : "离线演示";
+    $("environment").classList.toggle("demo", !apiMode);
+    $("demo-button").textContent = apiMode ? "加载演示" : "重置演示";
+    $("welcome-demo").textContent = apiMode ? "载入演示样例" : "打开演示网页";
+    if (!apiMode) {
+      $("welcome-demo").replaceWith($("welcome-demo").cloneNode(true));
+      $("welcome-demo").addEventListener("click", () => openWatch("local-example"));
+    }
+    shortServerNotice();
+    renderDetail();
+    const restore = lastReader();
+    if (restore) openWatch(restore.id, restore);
+    refreshDirectory().catch(err => setNotice(err.message));
+    if (apiMode) {
+      const refreshSchedule = () => request("/api/schedule").then(schedule => {
+        if (!schedule.start || !schedule.end || !validTime(schedule.next)) return;
+        const el = $("watch-schedule");
+        const spacing = Number(schedule.request_interval_seconds) > 0 ? ` · 同域请求至少间隔 ${schedule.request_interval_seconds} 秒` : "";
+        el.textContent = `自动检查：北京时间 ${schedule.start}–${schedule.end}，每 ${schedule.interval_minutes} 分钟 · 下次 ${datetime(schedule.next)}${spacing}`;
+        el.hidden = false;
+      }).catch(() => {});
+      refreshSchedule();
+      readCheckAll();
+      const refresh = () => {
+        if (!document.hidden) {
+          refreshDirectory().then(refreshDisplayedLayout).catch(() => {});
+          refreshSchedule();
+          readCheckAll();
+        }
+      };
+      setInterval(refresh, 45_000);
+      document.addEventListener("visibilitychange", refresh);
+    }
+  })();
+  </script>
+</body>
+</html>
