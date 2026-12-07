@@ -1,0 +1,43 @@
+<div class="shell">
+  <header class="intro">
+    <div>
+      <span class="env">访客只读</span>
+      <h2>规则与答疑</h2>
+      <p class="subtitle" id="visitor-sync" role="status">正在读取赛事目录…</p>
+    </div>
+  </header>
+  <div class="workspace">
+    <section class="panel" aria-labelledby="directory-title">
+      <div class="section-head"><h2 id="directory-title">监控目录</h2><span class="section-stat" id="directory-stat"></span></div>
+      <nav class="directory" id="directory" aria-label="赛事资料目录"></nav>
+    </section>
+    <section class="panel detail" aria-label="网页正文及更新对比">
+      <div class="welcome" id="visitor-welcome">
+        <p class="eyebrow">RACE WATCH / READ ONLY</p>
+        <h2>从目录选择一篇资料</h2>
+        <p>可阅读最新正文，也可按时间回看历次更新与增删。</p>
+      </div>
+      <div id="visitor-detail" hidden>
+        <header class="detail-top">
+          <h2 id="page-title"></h2>
+          <div class="detail-meta"><a id="source-link" target="_blank" rel="noopener noreferrer">打开 CSDN 原文 ↗</a>
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></div>
+        </header>
+        <div class="surface">
+          <div class="tabs" role="group" aria-label="正文展示方式">
+            <button class="tab" id="content-tab" type="button" aria-pressed="true">原文排版</button>
+            <button class="tab" id="diff-tab" type="button" aria-pressed="false">增删对比</button>
+            <a class="history-jump" href="#update-timeline">更新记录 ↓</a>
+            <span class="read-label" id="view-time"></span>
+          </div>
+          <div id="version-body" tabindex="0" aria-label="正文或增删内容" role="region"></div>
+        </div>
+      </div>
+    </section>
+    <aside class="panel timeline" id="update-timeline" aria-labelledby="timeline-title" tabindex="-1">
+      <div class="section-head"><h2 id="timeline-title">更新记录</h2><span class="section-stat" id="history-stat">0 条</span></div>
+      <div class="history" id="history"></div>
+    </aside>
+  </div>
+  <p class="foot">更新时间为北京时间；优先使用原文时间。访客打开文章不会改变本机已读状态。</p>
+</div>

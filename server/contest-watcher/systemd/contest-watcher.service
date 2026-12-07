@@ -1,0 +1,26 @@
+[Unit]
+Description=Contest watcher (CSDN collector and private admin)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=contest-watch
+Group=contest-watch
+WorkingDirectory=/opt/heu_smart_car/server/contest-watcher
+StateDirectory=contest-watch
+StateDirectoryMode=0700
+UMask=0077
+ExecStartPre=/usr/bin/test -s /var/lib/contest-watch/watch.sqlite3
+ExecStart=/opt/heu_smart_car/server/contest-watcher/.venv/bin/python -u -m src.watch --port 8765 --db /var/lib/contest-watch/watch.sqlite3 --interval-minutes 30
+Restart=on-failure
+RestartSec=10s
+KillSignal=SIGINT
+TimeoutStopSec=65s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

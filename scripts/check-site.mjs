@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = process.cwd();
-const pages = ['index.html', 'about.html', 'news.html', 'honors.html', 'showcase.html', 'recruit.html', 'training.html', 'training-sw.html', 'training-hw.html', '404.html'];
+const pages = ['index.html', 'about.html', 'news.html', 'honors.html', 'showcase.html', 'recruit.html', 'training.html', 'training-sw.html', 'training-hw.html', 'contest-watch.html', '404.html'];
 const grab = (html, re) => {
   const m = html.match(re);
   return m ? [...m[0].matchAll(/href="([^"]+)"/g)].map(x => x[1]) : null;
